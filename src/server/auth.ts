@@ -1,5 +1,7 @@
 "use server";
 import { redirect } from "next/navigation";
+import { googleEnabled } from "./google";
+import { registrationIssue, googleOptions } from "@/domain/auth";
 import { z } from "zod";
 import { db, origin, current, key, url } from "./session";
 export async function authenticate(_: string, form: FormData) {
@@ -15,17 +17,30 @@ export async function authenticate(_: string, form: FormData) {
   const captchaToken = form.get("cf-turnstile-response")?.toString();
   const fail =
     "We couldn’t sign you in. Check your details or try again later.";
-  if (intent === "google" && process.env.GOOGLE_AUTH_ENABLED === "true") {
-    const result = await client.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: origin + "/auth/callback" },
-    });
-    if (result.data.url) redirect(result.data.url);
+  if (intent === "google") {
+    if (!(await googleEnabled()))
+      return "Google sign-in is not enabled for this site yet. Please use email.";
+    const result = await client.auth.signInWithOAuth(googleOptions(origin));
+    if (
+      result.data.url &&
+      new URL(result.data.url).origin === new URL(url).origin
+    )
+      redirect(result.data.url);
     return fail;
   }
   if (!email.success) return "Enter a valid email address.";
   if (process.env.TURNSTILE_SITE_KEY && !captchaToken)
     return "Please finish the security check.";
+  if (intent === "resend") {
+    const { error } = await client.auth.resend({
+      type: "signup",
+      email: email.data,
+      options: { captchaToken, emailRedirectTo: origin + "/auth/callback" },
+    });
+    if (error?.status === 429)
+      return "Please wait before requesting another code.";
+    return "If verification is pending, check your inbox for a new code.";
+  }
   if (intent === "forgot") {
     await client.auth.resetPasswordForEmail(email.data, { captchaToken });
     redirect("/reset");
@@ -57,7 +72,18 @@ export async function authenticate(_: string, form: FormData) {
     options: { captchaToken },
   };
   if (intent === "register") {
-    await client.auth.signUp(args);
+    const { data, error } = await client.auth.signUp({
+      ...args,
+      options: { captchaToken, emailRedirectTo: origin + "/auth/callback" },
+    });
+    if (error) {
+      const issue = registrationIssue(error.code, error.status);
+      if (issue) {
+        console.warn("Registration rejected", { status: error.status });
+        return issue;
+      }
+    }
+    if (data.session) redirect("/home");
     redirect("/verify");
   }
   if (intent !== "login" || (await client.auth.signInWithPassword(args)).error)

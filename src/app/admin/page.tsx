@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { staff } from "@/server/session";
 import { roles, username } from "@/domain/member";
 import { adminChange } from "@/server/actions";
@@ -71,11 +72,17 @@ export default async function Admin({
           )}
         </div>
       )}
+      <div className="pair">
+        <Link href="/safety">Safety reports</Link>
+        <Link href="/events?tab=review">Event submissions</Link>
+        <Link href="/groups?kind=circle">Circle requests</Link>
+        <Link href="/groups">Manage groups</Link>
+      </div>
       <details>
         <summary>Operations roadmap</summary>
         <p>
-          Report queue, system health, feature flags and the audit viewer are
-          reserved for later releases.
+          System health, feature flags and the audit viewer are reserved for
+          later releases.
         </p>
       </details>
     </Panel>

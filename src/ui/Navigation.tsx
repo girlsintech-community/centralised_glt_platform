@@ -3,18 +3,25 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { Monitor, Moon, Sun, Menu, X, ArrowRight } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 const themes = ["system", "light", "dark"];
 export function Navigation({
   member,
   admin,
   signedIn,
+  safety,
 }: {
   member: boolean;
   admin: boolean;
   signedIn: boolean;
+  safety: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (open) menu.current?.querySelector("a")?.focus();
+  }, [open]);
   const [mode, setMode] = useState("system");
   const path = usePathname();
   useEffect(() => {
@@ -29,9 +36,17 @@ export function Navigation({
   const links = member
     ? [
         ["Home", "/home"],
+        ["Connect", "/connect"],
+        ["Groups", "/groups"],
+        ["Events", "/events"],
         ["Profile", "/profile"],
-        ["Privacy", "/privacy"],
-        ["Account", "/account"],
+        ["Feed", "/feed", "mobile"],
+        ["Team Finder", "/teams", "mobile"],
+        ["My Journey", "/journey", "mobile"],
+        ["Notifications", "/notifications", "mobile"],
+        ["Privacy", "/privacy", "mobile"],
+        ["Account", "/account", "mobile"],
+        ...(safety ? [["Safety", "/safety", "mobile"]] : []),
         ...(admin ? [["Admin", "/admin"]] : []),
       ]
     : [
@@ -44,7 +59,10 @@ export function Navigation({
   return (
     <header
       onKeyDown={(e) => {
-        if (e.key === "Escape") setOpen(false);
+        if (e.key === "Escape" && open) {
+          setOpen(false);
+          trigger.current?.focus();
+        }
       }}
     >
       <div className="wrap bar">
@@ -56,10 +74,16 @@ export function Navigation({
           <Image unoptimized src="/glt-192.png" alt="" width={46} height={46} />
           Girls Leading Tech
         </Link>
-        <nav id="menu" aria-label="Main" className={open ? "shown" : ""}>
-          {links.map(([title, href]) => (
+        <nav
+          ref={menu}
+          id="menu"
+          aria-label="Main"
+          className={open ? "shown" : ""}
+        >
+          {links.map(([title, href, display]) => (
             <Link
               key={title}
+              className={display}
               href={href}
               aria-current={path === href ? "page" : undefined}
               onClick={() => setOpen(false)}
@@ -97,6 +121,7 @@ export function Navigation({
             </>
           )}
           <button
+            ref={trigger}
             className="icon mobile"
             aria-expanded={open}
             aria-controls="menu"

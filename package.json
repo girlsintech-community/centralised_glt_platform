@@ -16,7 +16,8 @@
     "e2e": "playwright test",
     "db:test": "supabase test db",
     "db:start": "supabase start -x studio,realtime,edge-runtime,imgproxy,logflare,vector,supavisor,postgres-meta",
-    "env:local": "node scripts/local-env.mjs"
+    "env:local": "node scripts/local-env.mjs",
+    "check:public": "node scripts/check-public.mjs"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^6.0.1",

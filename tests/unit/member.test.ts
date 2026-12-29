@@ -8,7 +8,7 @@ import {
 } from "../../src/domain/member";
 describe("identity", () => {
   it("normalizes usernames", () =>
-    expect(username.parse("Riya.S_17")).toBe("riya.s_17"));
+    expect(username.parse("Sample.S_17")).toBe("sample.s_17"));
   it.each([
     "ri",
     "x".repeat(31),
@@ -29,9 +29,9 @@ describe("identity", () => {
     expect(username.safeParse(value).success).toBe(false),
   );
   const valid = {
-    username: "Riya",
-    full_name: "Riya Sharma",
-    display_name: "Riya",
+    username: "Sample",
+    full_name: "Synthetic Member",
+    display_name: "Sample",
     avatar: "heart",
     country: "India",
     state: "Karnataka",

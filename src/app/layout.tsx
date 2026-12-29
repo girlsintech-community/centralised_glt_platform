@@ -1,5 +1,6 @@
 import "@fontsource-variable/plus-jakarta-sans";
 import "./globals.css";
+import "./community.css";
 import { Navigation } from "@/ui/Navigation";
 import { current } from "@/server/session";
 import Link from "next/link";
@@ -26,12 +27,14 @@ export default async function Layout({
         <Navigation
           member={!!s?.access.complete}
           admin={!!s?.access.capabilities.includes("member.lookup")}
+          safety={!!s?.access.capabilities.includes("safety.review")}
           signedIn={!!s}
         />
         <main id="main">{children}</main>
         <footer>
           <div className="wrap flex justify-between flex-wrap gap-4">
             <span>© Girls Leading Tech</span>
+            <Link href="/groups/public">Public groups</Link>
             <Link href="/guidelines">Community guidelines & privacy</Link>
           </div>
         </footer>

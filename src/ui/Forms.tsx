@@ -5,8 +5,10 @@ export function Action({
   children,
   submit,
   hideSubmit,
+  secondary,
 }: {
   hideSubmit?: boolean;
+  secondary?: boolean;
   run: (prev: string, form: FormData) => Promise<string>;
   children: React.ReactNode;
   submit: string;
@@ -32,7 +34,7 @@ export function Action({
         </p>
       )}
       {!hideSubmit && (
-        <button className="btn" disabled={busy}>
+        <button className={secondary ? "btn secondary" : "btn"} disabled={busy}>
           {busy ? "Please wait…" : submit}
         </button>
       )}

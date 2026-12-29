@@ -5,13 +5,13 @@ export default defineConfig({
   timeout: 120000,
   expect: { timeout: 15000 },
   use: {
-    baseURL: "http://localhost:3000",
+    baseURL: "http://localhost:3100",
     launchOptions: { executablePath: process.env.CHROMIUM_PATH },
   },
   webServer: {
-    command: "npm start",
-    url: "http://localhost:3000",
-    reuseExistingServer: !process.env.CI,
+    command: "node scripts/e2e-server.mjs",
+    url: "http://localhost:3100",
+    reuseExistingServer: false,
     timeout: 90000,
   },
 });

@@ -15,7 +15,9 @@ const config: NextConfig = {
             key: "Permissions-Policy",
             value: "geolocation=(), camera=(), microphone=()",
           },
-          ...(process.env.APP_URL?.startsWith("https:")
+          ...((
+            process.env.APP_URL || process.env.NEXT_PUBLIC_SITE_URL
+          )?.startsWith("https:")
             ? [{ key: "Strict-Transport-Security", value: "max-age=31536000" }]
             : []),
         ],

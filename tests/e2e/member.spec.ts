@@ -1,4 +1,10 @@
-import { test, expect } from "@playwright/test";
+import { communityFlow, peerFlow } from "./community";
+import {
+  test,
+  expect,
+  type Page,
+  type APIRequestContext,
+} from "@playwright/test";
 import { randomUUID } from "node:crypto";
 test("public navigation, offline fallback and private routes", async ({
   page,
@@ -35,8 +41,113 @@ test("registration, verification, onboarding, editing, photo, privacy and accoun
   request,
   browser,
 }) => {
-  page.setDefaultTimeout(8000);
-  const handle = "riya" + randomUUID().replaceAll("-", "").slice(0, 9);
+  test.setTimeout(215000);
+  const { handle, code, email, field, click } = await register(page, request);
+  await communityFlow(page, handle);
+  await page.goto("/admin");
+  await expect(page).toHaveURL(/home/);
+  await page.goto("/profile");
+  await field("display_name").fill("Sample A");
+  await field("photo").setInputFiles("public/glt-192.png");
+  await click("Save profile");
+  await expect(page.getByText("Profile saved.")).toBeVisible();
+  await page.goto("/preview");
+  await expect(page.getByText(/hidden from/)).toBeVisible();
+  await page.goto("/privacy");
+  await field("profile").selectOption("public");
+  await field("visibility").selectOption("verified");
+  await field("detail").selectOption("city");
+  await click("Save privacy settings");
+  await expect(page.getByText("Settings saved.")).toBeVisible();
+  await page.goto("/preview?as=verified");
+  await expect(page.getByText("Pune")).toBeVisible();
+  const anon = await browser.newPage();
+  await anon.goto("http://localhost:3100/@" + handle);
+  await expect(anon.getByText("Sample A", { exact: true })).toBeVisible();
+  await expect(anon.locator("article img")).toHaveJSProperty("complete", true);
+  await expect
+    .poll(() =>
+      anon
+        .locator("article img")
+        .evaluate((el) => (el as HTMLImageElement).naturalWidth),
+    )
+    .toBeGreaterThan(0);
+  await expect(anon.locator("body")).not.toContainText(
+    /Pune|Synthetic Member|Example University|@example.com/,
+  );
+  await expect(anon.getByRole("heading", { name: "My Journey" })).toBeVisible();
+  const peer = await browser.newPage({ baseURL: "http://localhost:3100" });
+  const other = await register(peer, request);
+  await peerFlow(page, peer, handle, other.handle);
+  await peer.close();
+  await page.goto("/account");
+  await click("Log out everywhere");
+  await expect(page).toHaveURL("http://localhost:3100/");
+  const nextPassword = randomUUID();
+  await page.goto("/forgot");
+  await field("email").fill(email);
+  await click("Send code");
+  await expect(page).toHaveURL(/reset/);
+  await field("email").fill(email);
+  await field("token").fill(await code());
+  await field("password").fill(nextPassword);
+  await click("Reset password");
+  await expect(page).toHaveURL(/login/);
+  await field("email").fill(email);
+  await field("password").fill(nextPassword);
+  await click("Log in");
+  await expect(page).toHaveURL(/home/);
+  await page.goto("/account");
+  await page.locator("summary").click();
+  await field("confirm").fill("DELETE");
+  await click("Request deletion");
+  await expect(page.getByText(/Deletion requested/)).toBeVisible();
+  await anon.reload();
+  await expect(anon.getByText("Page unavailable")).toBeVisible();
+  await anon.close();
+});
+
+test("keyboard navigation, provider status and guarded community routes", async ({
+  page,
+}) => {
+  await page.goto("/groups/public");
+  await expect(page.getByRole("heading", { name: "Web Lab" })).toBeVisible();
+  await expect(page.getByText("Design Studio")).toHaveCount(0);
+  await page.goto("/auth/callback?next=https%3A%2F%2Fexample.invalid");
+  await expect(page).toHaveURL("http://localhost:3100/login?error=1");
+  await expect(
+    page.getByRole("button", { name: "Continue with Google" }),
+  ).toBeVisible();
+  await page.goto("/register");
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("link", { name: "Skip to content" }),
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Tab");
+  await expect(page.locator('[name="email"]')).toBeFocused();
+  await page.getByRole("button", { name: "Sign up with Google" }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Google sign-in" }),
+  ).toBeVisible();
+  for (const route of [
+    "connect",
+    "groups",
+    "feed",
+    "events",
+    "teams",
+    "journey",
+    "notifications",
+    "safety",
+  ]) {
+    await page.goto("/" + route);
+    await expect(page).toHaveURL(/login/);
+  }
+});
+
+async function register(page: Page, request: APIRequestContext) {
+  page.setDefaultTimeout(15000);
+  const handle = "sample" + randomUUID().replaceAll("-", "").slice(0, 9);
   const email = handle + "@example.com";
   const pass = randomUUID();
   const field = (name: string) => page.locator('[name="' + name + '"]');
@@ -72,8 +183,8 @@ test("registration, verification, onboarding, editing, photo, privacy and accoun
   await field("token").fill(await code());
   await click("Verify email");
   await expect(page).toHaveURL(/onboarding/);
-  await field("full_name").fill("Riya Sharma");
-  await field("display_name").fill("Riya");
+  await field("full_name").fill("Synthetic Member");
+  await field("display_name").fill("Sample");
   await field("username").fill(handle.toUpperCase());
   await field("bio").fill("I build for the web.");
   await click("Continue");
@@ -93,66 +204,12 @@ test("registration, verification, onboarding, editing, photo, privacy and accoun
   for (const k of ["guidelines", "privacy", "eligibility"])
     await field(k).check();
   await click("Finish onboarding");
-  await expect(page.getByText("Welcome, Riya!")).toBeVisible();
+  await expect(page.getByText("Welcome, Sample!")).toBeVisible();
   expect(
     (await page.context().cookies()).some(
       (c) => c.name.startsWith("sb-") && c.httpOnly,
     ),
   ).toBe(true);
-  await page.goto("/admin");
-  await expect(page).toHaveURL(/home/);
-  await page.goto("/profile");
-  await field("display_name").fill("Riya S");
-  await field("photo").setInputFiles("public/glt-192.png");
-  await click("Save profile");
-  await expect(page.getByText("Profile saved.")).toBeVisible();
-  await page.goto("/preview");
-  await expect(page.getByText(/hidden from/)).toBeVisible();
-  await page.goto("/privacy");
-  await field("profile").selectOption("public");
-  await field("visibility").selectOption("verified");
-  await field("detail").selectOption("city");
-  await click("Save privacy settings");
-  await expect(page.getByText("Settings saved.")).toBeVisible();
-  await page.goto("/preview?as=verified");
-  await expect(page.getByText("Pune")).toBeVisible();
-  const anon = await browser.newPage();
-  await anon.goto("http://localhost:3000/@" + handle);
-  await expect(anon.getByText("Riya S", { exact: true })).toBeVisible();
-  await expect(anon.locator("article img")).toHaveJSProperty("complete", true);
-  await expect
-    .poll(() =>
-      anon
-        .locator("article img")
-        .evaluate((el) => (el as HTMLImageElement).naturalWidth),
-    )
-    .toBeGreaterThan(0);
-  await expect(anon.locator("body")).not.toContainText(
-    /Pune|Riya Sharma|Example University|@example.com/,
-  );
-  await page.goto("/account");
-  await click("Log out everywhere");
-  await expect(page).toHaveURL("http://localhost:3000/");
-  const nextPassword = randomUUID();
-  await page.goto("/forgot");
-  await field("email").fill(email);
-  await click("Send code");
-  await expect(page).toHaveURL(/reset/);
-  await field("email").fill(email);
-  await field("token").fill(await code());
-  await field("password").fill(nextPassword);
-  await click("Reset password");
-  await expect(page).toHaveURL(/login/);
-  await field("email").fill(email);
-  await field("password").fill(nextPassword);
-  await click("Log in");
-  await expect(page).toHaveURL(/home/);
-  await page.goto("/account");
-  await page.locator("summary").click();
-  await field("confirm").fill("DELETE");
-  await click("Request deletion");
-  await expect(page.getByText(/Deletion requested/)).toBeVisible();
-  await anon.reload();
-  await expect(anon.getByText("Page unavailable")).toBeVisible();
-  await anon.close();
-});
+
+  return { handle, code, email, field, click };
+}

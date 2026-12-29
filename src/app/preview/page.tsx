@@ -1,3 +1,4 @@
+import { SharedJourney } from "@/ui/SharedJourney";
 import { member } from "@/server/session";
 import { Panel } from "@/ui/Panel";
 import { Card } from "@/ui/Card";
@@ -35,7 +36,10 @@ export default async function Preview({
         ))}
       </div>
       {data ? (
-        <Card data={data} />
+        <>
+          <Card data={data} />
+          <SharedJourney handle={p.username} />
+        </>
       ) : (
         <p className="notice">Your profile is hidden from this audience.</p>
       )}

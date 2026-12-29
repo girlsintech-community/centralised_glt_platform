@@ -13,6 +13,15 @@ export default function Guidelines() {
         without permission are prohibited. Moderators may restrict accounts to
         protect members.
       </p>
+      <h2>Discussions and safety</h2>
+      <p>
+        Posts, comments and team requests use your username even if your profile
+        is private. Keep contact information out of posts, photos and
+        applications. Space discussions are limited to joined members.
+        Authorized safety moderators may review reported content for safety
+        investigations. You can block, mute or report a member. Only the team
+        owner can review applications from others.
+      </p>
       <h2>Privacy notice</h2>
       <p>
         We use your email to secure your account. We store your full name,

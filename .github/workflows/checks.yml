@@ -10,20 +10,38 @@ jobs:
       NEXT_TELEMETRY_DISABLED: "1"
       SUPABASE_TELEMETRY_DISABLED: "1"
     steps:
+      - name: Configure Git object format
+        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.head_ref || github.ref_name }}
           persist-credentials: false
+          fetch-depth: 0
+      - name: Check reachable history for credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          scanner="$(mktemp -d)"
+          curl --fail --silent --show-error --location --proto '=https' \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.30.0/gitleaks_8.30.0_linux_x64.tar.gz -o "$scanner/scanner.tar.gz"
+          echo "79a3ab579b53f71efd634f3aaf7e04a0fa0cf206b7ed434638d1547a2470a66e  $scanner/scanner.tar.gz" | sha256sum -c -
+          tar -xzf "$scanner/scanner.tar.gz" -C "$scanner" gitleaks
+          if ! "$scanner/gitleaks" git --redact=100 --ignore-gitleaks-allow --log-opts='--all --full-history -m' --max-decode-depth=2 --max-archive-depth=2 . >/dev/null 2>&1; then
+            echo "::error::History check failed. Investigate privately with a redacted local scan."
+            exit 1
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
+      - run: npm run check:public
       - run: npm ci
       - run: npm audit --audit-level=high
       - run: npm run lint
       - run: npx prettier --check .
       - run: npm run typecheck
       - run: npm test
-      - run: npm run db:start
+      - run: npm run db:start >/dev/null 2>&1
       - run: npm run env:local
       - run: npm run db:test
       - run: npm run build

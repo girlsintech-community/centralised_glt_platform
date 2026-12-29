@@ -1,3 +1,4 @@
+import { SharedJourney } from "@/ui/SharedJourney";
 import { db } from "@/server/session";
 import { username } from "@/domain/member";
 import { Card } from "@/ui/Card";
@@ -18,6 +19,7 @@ export default async function PublicProfile({
   return (
     <Panel title="Community profile">
       <Card data={data} />
+      <SharedJourney handle={result.data} />
     </Panel>
   );
 }

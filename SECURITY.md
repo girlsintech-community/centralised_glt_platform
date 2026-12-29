@@ -2,6 +2,10 @@
 
 Report vulnerabilities privately to project maintainers. Do not include real member information or credentials in issues, recordings or logs.
 
+## Source publication
+
+Follow the [publication checklist](docs/public-source.md) before sharing source or changing visibility. In particular, review historical attribution, binary assets, CI artifacts and hosted collaboration history. Keep audit reports in private systems.
+
 ## Required before public traffic
 
 - [ ] Use separate local, staging and production projects. Review migrations, RLS tests, API schema grants and bucket policies. Expose only public RPCs, never glt or auth. Never use a service key for user queries. Rotate leaked keys, invalidate sessions and review access logs.
@@ -13,3 +17,10 @@ Report vulnerabilities privately to project maintainers. Do not include real mem
 - [ ] Forward sanitized application errors, provider Auth events and database audit records to access-controlled monitoring with retention and integrity protection. Do not log request bodies, credentials, OTPs, signed URLs or private fields. A DB owner can alter local logs. Record denied attempts at the gateway, since rejected transactions roll back database triggers.
 - [ ] Review eligibility, safeguarding for minors, community rules, moderation escalation, accessibility, regional privacy law, consent versioning, retention periods and deletion/export procedures with responsible staff. Publish contact and appeal channels and a reviewed privacy notice before inviting real members. Screen name rules need ongoing multilingual review.
 - [ ] Validate private image decoding and signed expiry. Configure storage limits and reconcile orphaned uploads after interrupted requests. Signed URLs are bearer links valid until expiry. No other file types are supported.
+
+## Community checks
+
+- [ ] Test ordinary, blocked, muted, suspended and scoped staff sessions directly against the RPCs. Exercise concurrent registrations, join requests, report decisions and team acceptances. Verify expired Circles, withdrawn companion discovery and disabled notifications with synthetic accounts.
+- [ ] Test operator MFA, exact scope assignment, moderator conflicts, emergency role revocation and safety escalation. Review signed media access during investigations. Protect report reasons, review logs, application notes and activity references with restricted access and approved retention.
+- [ ] Strip query strings from logs and analytics. Queries can include filters, handles, IDs and OAuth codes. Redact profile paths and object identifiers. Never collect private form contents or third-party session recordings.
+- [ ] Configure edge and provider limits alongside database command limits. Review the daily upload budget, deletion of abandoned or soft-deleted objects and abuse of failed requests. Use isolated disposable local data for browser tests. Prevent seed execution and test signup automation on hosted projects.

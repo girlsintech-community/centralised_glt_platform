@@ -3,9 +3,16 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-export const origin = process.env.APP_URL || "http://localhost:3000";
-export const url = process.env.SUPABASE_URL!;
-export const key = process.env.SUPABASE_PUBLISHABLE_KEY!;
+import { appOrigin } from "@/domain/auth";
+export const origin = appOrigin(
+  process.env.APP_URL || process.env.NEXT_PUBLIC_SITE_URL,
+);
+export const url =
+  process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL!;
+export const key =
+  process.env.SUPABASE_PUBLISHABLE_KEY ||
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 export const cookieOptions = {
   httpOnly: true,
   secure: origin.startsWith("https:"),

@@ -50,8 +50,9 @@ export default async function Privacy() {
         </div>
         <h2>Contact & discovery preferences</h2>
         <p>
-          These preferences are saved for future features. We don’t share
-          contact details now. Email and phone will never be public.
+          Search requires a visible profile and your permission. Event
+          companions also need your opt-in for each event. Email and phone stay
+          private. Direct messaging, maps and portfolios are future features.
         </p>
         <div className="pair">
           {Object.entries({

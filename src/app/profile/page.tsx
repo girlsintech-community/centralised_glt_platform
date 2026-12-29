@@ -12,7 +12,11 @@ export default async function Profile({
   if (!data) throw Error();
   return (
     <Panel title="Edit profile">
-      <Link href="/preview">Preview @{data.username}</Link>
+      <div className="row">
+        <Link href="/preview">Preview @{data.username}</Link>
+        <Link href="/privacy">Privacy</Link>
+        <Link href="/account">Account</Link>
+      </div>
       {(await searchParams).saved && (
         <p role="status" className="success">
           Profile saved.

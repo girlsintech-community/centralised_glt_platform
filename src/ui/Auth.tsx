@@ -5,6 +5,11 @@ import { Heart } from "./Pixel";
 import { authenticate } from "@/server/auth";
 import { Action } from "./Forms";
 const labels = {
+  resend: [
+    "Request a new code",
+    "Use the email address you registered with.",
+    "Resend code",
+  ],
   register: [
     "Join Girls Leading Tech",
     "Start with your email. Your profile will be private by default.",
@@ -13,7 +18,7 @@ const labels = {
   login: ["Welcome back", "Log in to your community.", "Log in"],
   verify: [
     "Check your email",
-    "If registration is available, a six-digit code will arrive shortly. Enter it within ten minutes.",
+    "If registration is available, a six-digit code will arrive shortly. Enter it within ten minutes. If you received a verification link instead, open it in this browser.",
     "Verify email",
   ],
   forgot: [
@@ -31,9 +36,7 @@ export async function Auth({ intent }: { intent: keyof typeof labels }) {
   const [title, subtitle, submit] = labels[intent];
   const sitekey = process.env.TURNSTILE_SITE_KEY;
   const nonce = (await headers()).get("x-nonce") || undefined;
-  const showGoogle =
-    process.env.GOOGLE_AUTH_ENABLED === "true" &&
-    (intent === "register" || intent === "login");
+  const showGoogle = intent === "register" || intent === "login";
   return (
     <div className="backdrop">
       <section className="panel narrow stack">
@@ -64,27 +67,37 @@ export async function Auth({ intent }: { intent: keyof typeof labels }) {
               />
             </label>
           )}
-          {intent !== "forgot" && intent !== "verify" && (
-            <label>
-              Password
-              <input
-                type="password"
-                name="password"
-                minLength={12}
-                maxLength={128}
-                required
-                autoComplete={
-                  intent === "login" ? "current-password" : "new-password"
-                }
-              />
-              <small>12 to 128 characters</small>
-            </label>
-          )}
+          {intent !== "forgot" &&
+            intent !== "resend" &&
+            intent !== "verify" && (
+              <label>
+                Password
+                <input
+                  type="password"
+                  name="password"
+                  minLength={12}
+                  maxLength={128}
+                  required
+                  autoComplete={
+                    intent === "login" ? "current-password" : "new-password"
+                  }
+                />
+                <small>12 to 128 characters</small>
+              </label>
+            )}
           {intent === "login" && <Link href="/forgot">Forgot password?</Link>}
           {sitekey && <Challenge sitekey={sitekey} nonce={nonce} />}
         </Action>
         {showGoogle && (
-          <Action run={authenticate} submit="Continue with Google">
+          <Action
+            secondary
+            run={authenticate}
+            submit={
+              intent === "register"
+                ? "Sign up with Google"
+                : "Continue with Google"
+            }
+          >
             <input type="hidden" name="intent" value="google" />
           </Action>
         )}
@@ -95,6 +108,10 @@ export async function Auth({ intent }: { intent: keyof typeof labels }) {
         ) : (
           <Link href="/login">Back to log in</Link>
         )}
+        {intent === "verify" && (
+          <Link href="/resend">Request another code</Link>
+        )}
+        {intent === "resend" && <Link href="/verify">Enter your code</Link>}
         {intent === "register" && (
           <Link href="/verify">Already have a code?</Link>
         )}

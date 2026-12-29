@@ -26,6 +26,7 @@ select throws_ok($$select public.save_profile(pg_temp.profile('Glt_Admin'))$$,'P
 select throws_ok($$select public.save_profile(pg_temp.profile('Riya')-'privacy')$$,'P0001','consent required','no consent');
 select lives_ok($$select public.save_profile(pg_temp.profile('Riya'))$$,'verified member onboarding');
 select is(public.my_profile()->>'username','riya','canonical handle');
+select throws_ok($$select public.save_profile(pg_temp.profile('Riya')||jsonb_build_object('photo','other/image.webp'))$$,'42501',null,'no reference to another avatar');
 select is(public.available('RIYA'),false,'unique');
 select throws_ok($$select public.save_profile(pg_temp.profile('Other'))$$,'P0001','change restricted','rename cooldown');
 select is((select count(*) from public.profiles),1::bigint,'own select');
@@ -67,6 +68,17 @@ select ok(glt.allowed('circle.manage',(select resource_id from public.role_scope
 select ok(not glt.allowed('circle.manage',gen_random_uuid()),'another circle');
 set local role authenticated;
 select is(public.view_profile('riya')->>'organization','Example','verified audience');
+reset role;
+insert into public.member_roles(user_id,role_id) select auth.uid(),id from public.roles where name='Super Admin';
+set local role authenticated;
+select lives_ok($$select public.admin_change('riya','grant','Mentor','approved')$$,'super admin grants nonstaff role');
+select throws_ok($$select public.admin_change('riya','grant','Admin','approved')$$,'42501',null,'no staff escalation');
+select throws_ok($$select public.admin_change('riya','grant','Circle Lead','approved')$$,'42501',null,'scope mandatory');
+select lives_ok($$select public.admin_change('riya','status','banned','test ban')$$,'ban');
+select pg_temp.actor(1);
+select is(public.my_profile(),null,'banned owner denied');
+select pg_temp.actor(2,'aal2');
+select lives_ok($$select public.admin_change('riya','status','active','test unban')$$,'unban');
 reset role;
 select set_config('request.jwt.claims','{}',true);
 set local role anon;

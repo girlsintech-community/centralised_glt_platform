@@ -1,1 +1,4 @@
-import {Auth} from '@/ui/Auth';export default function Page(){return <Auth intent="forgot"/>}
+import { Auth } from "@/ui/Auth";
+export default function Page() {
+  return <Auth intent="forgot" />;
+}

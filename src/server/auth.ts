@@ -2,6 +2,7 @@
 import { redirect } from "next/navigation";
 import { googleEnabled } from "./google";
 import { registrationIssue, googleOptions } from "@/domain/auth";
+import { passwordSchema } from "@/domain/password";
 import { z } from "zod";
 import { db, origin, current, key, url } from "./session";
 export async function authenticate(_: string, form: FormData) {
@@ -9,7 +10,7 @@ export async function authenticate(_: string, form: FormData) {
   const client = await db();
   const intent = form.get("intent");
   const email = z.email().max(254).safeParse(form.get("email"));
-  const password = z.string().min(12).max(128).safeParse(form.get("password"));
+  const password = passwordSchema.safeParse(form.get("password"));
   const token = z
     .string()
     .regex(/^\d{6}$/)
@@ -18,9 +19,14 @@ export async function authenticate(_: string, form: FormData) {
   const fail =
     "We couldn’t sign you in. Check your details or try again later.";
   if (intent === "google") {
-    if (!(await googleEnabled()))
-      return "Google sign-in is not enabled for this site yet. Please use email.";
+    if (!googleEnabled())
+      return "Google sign-in is unavailable. Please check the site configuration.";
     const result = await client.auth.signInWithOAuth(googleOptions(origin));
+    if (result.error)
+      console.warn("Google authorization failed", {
+        code: result.error.code,
+        status: result.error.status,
+      });
     if (
       result.data.url &&
       new URL(result.data.url).origin === new URL(url).origin
@@ -79,7 +85,10 @@ export async function authenticate(_: string, form: FormData) {
     if (error) {
       const issue = registrationIssue(error.code, error.status);
       if (issue) {
-        console.warn("Registration rejected", { status: error.status });
+        console.warn("Registration rejected", {
+          code: error.code,
+          status: error.status,
+        });
         return issue;
       }
     }

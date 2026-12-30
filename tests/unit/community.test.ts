@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { passwordAdvice, passwordSchema } from "../../src/domain/password";
 import { createServerClient } from "@supabase/ssr";
 import {
   registrationIssue,
@@ -12,6 +13,14 @@ import {
   opSchema,
 } from "../../src/domain/community";
 describe("registration", () => {
+  it("enforces the same password length as Supabase configuration", () => {
+    expect(passwordSchema.safeParse("short").success).toBe(false);
+    expect(
+      passwordSchema.safeParse("long passphrase with four words").success,
+    ).toBe(true);
+    expect(passwordAdvice("aaaaaa")).toMatch(/more characters/);
+    expect(passwordAdvice("a".repeat(16))).toMatch(/repeating/);
+  });
   it("normalizes a deployed origin with trailing slash", () =>
     expect(appOrigin("https://community.example.org/")).toBe(
       "https://community.example.org",

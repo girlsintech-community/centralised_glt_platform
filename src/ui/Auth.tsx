@@ -4,6 +4,7 @@ import { Challenge } from "./Challenge";
 import { Heart } from "./Pixel";
 import { authenticate } from "@/server/auth";
 import { Action } from "./Forms";
+import { PasswordInput } from "./PasswordInput";
 const labels = {
   resend: [
     "Request a new code",
@@ -67,24 +68,9 @@ export async function Auth({ intent }: { intent: keyof typeof labels }) {
               />
             </label>
           )}
-          {intent !== "forgot" &&
-            intent !== "resend" &&
-            intent !== "verify" && (
-              <label>
-                Password
-                <input
-                  type="password"
-                  name="password"
-                  minLength={12}
-                  maxLength={128}
-                  required
-                  autoComplete={
-                    intent === "login" ? "current-password" : "new-password"
-                  }
-                />
-                <small>12 to 128 characters</small>
-              </label>
-            )}
+          {(intent === "register" ||
+            intent === "login" ||
+            intent === "reset") && <PasswordInput intent={intent} />}
           {intent === "login" && <Link href="/forgot">Forgot password?</Link>}
           {sitekey && <Challenge sitekey={sitekey} nonce={nonce} />}
         </Action>

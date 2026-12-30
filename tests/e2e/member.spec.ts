@@ -126,6 +126,18 @@ test("keyboard navigation, provider status and guarded community routes", async 
   await page.keyboard.press("Enter");
   await page.keyboard.press("Tab");
   await expect(page.locator('[name="email"]')).toBeFocused();
+  await page.getByRole("button", { name: "Show password" }).click();
+  await expect(page.locator('[name="password"]')).toHaveAttribute(
+    "type",
+    "text",
+  );
+  await page.getByRole("button", { name: "Hide password" }).click();
+  await expect(page.locator('[name="password"]')).toHaveAttribute(
+    "type",
+    "password",
+  );
+  await page.locator('[name="password"]').fill("short");
+  await expect(page.getByText(/more characters needed/)).toBeVisible();
   await page.getByRole("button", { name: "Sign up with Google" }).click();
   await expect(
     page.getByRole("status").filter({ hasText: "Google sign-in" }),
